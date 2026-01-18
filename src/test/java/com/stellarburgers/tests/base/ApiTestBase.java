@@ -1,16 +1,12 @@
 package com.stellarburgers.tests.base;
 
 import com.stellarburgers.client.RestApiClient;
-import com.stellarburgers.models.AuthResponseEntity;
-import com.stellarburgers.models.UserEntity;
+import com.stellarburgers.models.*;
 import com.stellarburgers.utils.TestDataGenerator;
 import io.qameta.allure.Step;
 import io.restassured.response.Response;
 import org.junit.After;
 import org.junit.Before;
-
-import java.util.HashMap;
-import java.util.Map;
 
 import static org.junit.Assert.assertNotNull;
 
@@ -29,14 +25,9 @@ public class ApiTestBase {
     protected AuthResponseEntity registerNewUser() {
         testUser = TestDataGenerator.generateRandomUser();
 
-        Map<String, String> userData = new HashMap<>();
-        userData.put("email", testUser.getEmail());
-        userData.put("password", testUser.getPassword());
-        userData.put("name", testUser.getName());
+        Response response = apiClient.registerUser(testUser);
 
-        Response response = apiClient.registerUser(userData);
-
-        if (response.statusCode() == 200) {
+        if (response.statusCode() == org.apache.http.HttpStatus.SC_OK) {
             AuthResponseEntity authResponse = response.as(AuthResponseEntity.class);
             extractTokens(authResponse);
             return authResponse;
@@ -46,13 +37,14 @@ public class ApiTestBase {
 
     @Step("Аутентификация пользователя")
     protected AuthResponseEntity authenticateUser(UserEntity user) {
-        Map<String, String> credentials = new HashMap<>();
-        credentials.put("email", user.getEmail());
-        credentials.put("password", user.getPassword());
+        UserEntity loginUser = UserEntity.builder()
+                .email(user.getEmail())
+                .password(user.getPassword())
+                .build();
 
-        Response response = apiClient.loginUser(credentials);
+        Response response = apiClient.loginUser(loginUser);
 
-        if (response.statusCode() == 200) {
+        if (response.statusCode() == org.apache.http.HttpStatus.SC_OK) {
             AuthResponseEntity authResponse = response.as(AuthResponseEntity.class);
             extractTokens(authResponse);
             return authResponse;
@@ -80,8 +72,6 @@ public class ApiTestBase {
     protected void cleanupTestUser() {
         if (accessToken != null) {
             try {
-                // Эндпоинт для удаления пользователя может не существовать в API
-                // В реальном проекте нужно использовать соответствующий метод
                 System.out.println("User cleanup would be performed here");
             } catch (Exception e) {
                 System.err.println("Error during user cleanup: " + e.getMessage());
@@ -92,9 +82,10 @@ public class ApiTestBase {
     @Step("Выход пользователя из системы")
     protected void logoutUser() {
         if (refreshToken != null) {
-            Map<String, String> tokenData = new HashMap<>();
-            tokenData.put("token", refreshToken);
-            apiClient.logoutUser(tokenData);
+            LogoutRequest logoutRequest = LogoutRequest.builder()
+                    .token(refreshToken)
+                    .build();
+            apiClient.logoutUser(logoutRequest);
         }
     }
 

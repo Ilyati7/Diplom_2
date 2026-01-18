@@ -1,6 +1,7 @@
 package com.stellarburgers.tests;
 
 import com.stellarburgers.tests.base.ApiTestBase;
+import com.stellarburgers.models.OrderRequestEntity;
 import com.stellarburgers.models.OrderResponseEntity;
 import io.qameta.allure.Description;
 import io.qameta.allure.junit4.DisplayName;
@@ -12,6 +13,7 @@ import java.util.*;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.Assert.*;
+import org.apache.http.HttpStatus;
 
 public class OrderCreationTests extends ApiTestBase {
 
@@ -24,7 +26,7 @@ public class OrderCreationTests extends ApiTestBase {
 
         // Получаем список ингредиентов
         Response ingredientsResponse = apiClient.getIngredients();
-        ingredientsResponse.then().statusCode(200);
+        ingredientsResponse.then().statusCode(HttpStatus.SC_OK);
 
         // Используем JSON Path для извлечения данных
         List<Map<String, Object>> ingredientsList = ingredientsResponse.jsonPath().getList("data");
@@ -43,8 +45,9 @@ public class OrderCreationTests extends ApiTestBase {
     @Description("Проверка создания заказа с авторизацией и корректными ингредиентами")
     public void createOrderWithAuthorization() {
         // Arrange
-        Map<String, Object> orderData = new HashMap<>();
-        orderData.put("ingredients", validIngredientIds);
+        OrderRequestEntity orderData = OrderRequestEntity.builder()
+                .ingredients(validIngredientIds)
+                .build();
 
         // Для отладки
         System.out.println("Request: " + orderData);
@@ -59,21 +62,19 @@ public class OrderCreationTests extends ApiTestBase {
 
         // Assert
         response.then()
-                .statusCode(200)
+                .statusCode(HttpStatus.SC_OK)
                 .body("success", equalTo(true))
                 .body("name", not(emptyOrNullString()))
                 .body("order.number", greaterThan(0))
                 .body("order._id", notNullValue())
                 .body("order.status", notNullValue());
 
-        // Используем упрощенную десериализацию с JsonIgnoreProperties
         OrderResponseEntity orderResponse = response.as(OrderResponseEntity.class);
         assertTrue("Заказ должен быть создан успешно", orderResponse.isSuccess());
         assertNotNull("Название бургера должно присутствовать", orderResponse.getName());
         assertNotNull("Детали заказа не должны быть null", orderResponse.getOrder());
         assertTrue("Номер заказа должен быть положительным", orderResponse.getOrder().getNumber() > 0);
 
-        // Дополнительная проверка через JSON Path
         assertTrue("Заказ должен быть создан успешно", response.jsonPath().getBoolean("success"));
         assertNotNull("Имя заказа должно присутствовать", response.jsonPath().getString("name"));
         assertTrue("Номер заказа должен быть положительным", response.jsonPath().getInt("order.number") > 0);
@@ -84,8 +85,9 @@ public class OrderCreationTests extends ApiTestBase {
     @Description("Проверка поведения API при создании заказа без токена")
     public void createOrderWithoutAuthorization() {
         // Arrange
-        Map<String, Object> orderData = new HashMap<>();
-        orderData.put("ingredients", validIngredientIds);
+        OrderRequestEntity orderData = OrderRequestEntity.builder()
+                .ingredients(validIngredientIds)
+                .build();
 
         // Act - создаем заказ без токена
         Response response = apiClient.createOrder(orderData, null);
@@ -95,16 +97,15 @@ public class OrderCreationTests extends ApiTestBase {
         System.out.println("Response body without auth: " + response.getBody().asString());
 
         // Assert
-        // Согласно документации должен возвращаться 401, но проверяем фактическое поведение
-        if (response.statusCode() == 401) {
+        if (response.statusCode() == HttpStatus.SC_UNAUTHORIZED) {
             response.then()
                     .body("success", equalTo(false))
                     .body("message", notNullValue());
         } else {
-            // Если API позволяет создавать заказы без авторизации
             System.out.println("ВНИМАНИЕ: API позволяет создавать заказы без авторизации");
             assertTrue("Код ответа должен быть 200 или 401",
-                    response.statusCode() == 200 || response.statusCode() == 401);
+                    response.statusCode() == HttpStatus.SC_OK ||
+                            response.statusCode() == HttpStatus.SC_UNAUTHORIZED);
         }
     }
 
@@ -113,8 +114,9 @@ public class OrderCreationTests extends ApiTestBase {
     @Description("Проверка обработки пустого списка ингредиентов")
     public void createOrderWithoutIngredients() {
         // Arrange
-        Map<String, Object> orderData = new HashMap<>();
-        orderData.put("ingredients", Collections.emptyList());
+        OrderRequestEntity orderData = OrderRequestEntity.builder()
+                .ingredients(Collections.emptyList())
+                .build();
 
         // Act
         Response response = apiClient.createOrder(orderData, accessToken);
@@ -125,7 +127,7 @@ public class OrderCreationTests extends ApiTestBase {
 
         // Assert
         response.then()
-                .statusCode(400)
+                .statusCode(HttpStatus.SC_BAD_REQUEST)
                 .body("success", equalTo(false))
                 .body("message", containsString("Ingredient ids"));
     }
@@ -140,8 +142,9 @@ public class OrderCreationTests extends ApiTestBase {
                 "invalid_hash_2_" + System.currentTimeMillis()
         );
 
-        Map<String, Object> orderData = new HashMap<>();
-        orderData.put("ingredients", invalidIngredients);
+        OrderRequestEntity orderData = OrderRequestEntity.builder()
+                .ingredients(invalidIngredients)
+                .build();
 
         // Act
         Response response = apiClient.createOrder(orderData, accessToken);
@@ -151,9 +154,8 @@ public class OrderCreationTests extends ApiTestBase {
         System.out.println("Response body with invalid ingredients: " + response.getBody().asString());
 
         // Assert
-        // Согласно документации должен возвращаться 500
         response.then()
-                .statusCode(500);
+                .statusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -162,8 +164,9 @@ public class OrderCreationTests extends ApiTestBase {
     public void createOrderWithSingleIngredient() {
         // Arrange
         List<String> singleIngredient = Collections.singletonList(validIngredientIds.get(0));
-        Map<String, Object> orderData = new HashMap<>();
-        orderData.put("ingredients", singleIngredient);
+        OrderRequestEntity orderData = OrderRequestEntity.builder()
+                .ingredients(singleIngredient)
+                .build();
 
         // Act
         Response response = apiClient.createOrder(orderData, accessToken);
@@ -173,14 +176,14 @@ public class OrderCreationTests extends ApiTestBase {
         System.out.println("Response body with single ingredient: " + response.getBody().asString());
 
         // Assert
-        if (response.statusCode() == 200) {
+        if (response.statusCode() == HttpStatus.SC_OK) {
             response.then()
                     .body("success", equalTo(true))
                     .body("order.number", greaterThan(0));
         } else {
-            // Проверяем сообщение об ошибке, если заказ не создан
             assertTrue("Код ответа должен быть либо 200, либо содержать ошибку",
-                    response.statusCode() == 400 || response.statusCode() == 500);
+                    response.statusCode() == HttpStatus.SC_BAD_REQUEST ||
+                            response.statusCode() == HttpStatus.SC_INTERNAL_SERVER_ERROR);
         }
     }
 }

@@ -2,13 +2,11 @@ package com.stellarburgers.client;
 
 import com.stellarburgers.config.ApiConfig;
 import com.stellarburgers.constants.Endpoints;
+import com.stellarburgers.models.*;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
-
-import java.util.List;
-import java.util.Map;
 
 public class RestApiClient {
     private final RequestSpecification requestSpec;
@@ -28,15 +26,15 @@ public class RestApiClient {
     }
 
     // Методы для работы с пользователями
-    public Response registerUser(Map<String, String> userData) {
+    public Response registerUser(UserEntity user) {
         return requestSpec
-                .body(userData)
+                .body(user)
                 .post(Endpoints.USER_REGISTRATION);
     }
 
-    public Response loginUser(Map<String, String> credentials) {
+    public Response loginUser(UserEntity user) {
         return requestSpec
-                .body(credentials)
+                .body(user)
                 .post(Endpoints.USER_LOGIN);
     }
 
@@ -46,14 +44,14 @@ public class RestApiClient {
                 .get(Endpoints.USER_INFO);
     }
 
-    public Response logoutUser(Map<String, String> tokenData) {
+    public Response logoutUser(LogoutRequest logoutRequest) {
         return requestSpec
-                .body(tokenData)
+                .body(logoutRequest)
                 .post(Endpoints.USER_LOGOUT);
     }
 
     // Методы для работы с заказами
-    public Response createOrder(Map<String, Object> orderData, String token) {
+    public Response createOrder(OrderRequestEntity orderData, String token) {
         return withToken(token)
                 .requestSpec
                 .body(orderData)
@@ -79,15 +77,15 @@ public class RestApiClient {
     }
 
     // Методы для восстановления пароля
-    public Response requestPasswordReset(Map<String, String> emailData) {
+    public Response requestPasswordReset(PasswordResetRequest resetRequest) {
         return requestSpec
-                .body(emailData)
+                .body(resetRequest)
                 .post(Endpoints.PASSWORD_RESET);
     }
 
-    public Response confirmPasswordReset(Map<String, String> resetData) {
+    public Response confirmPasswordReset(PasswordResetConfirmRequest confirmRequest) {
         return requestSpec
-                .body(resetData)
+                .body(confirmRequest)
                 .post(Endpoints.PASSWORD_RESET_CONFIRM);
     }
 }

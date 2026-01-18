@@ -9,9 +9,7 @@ import io.qameta.allure.Description;
 import io.qameta.allure.junit4.DisplayName;
 import io.restassured.response.Response;
 import org.junit.Test;
-
-import java.util.HashMap;
-import java.util.Map;
+import org.apache.http.HttpStatus;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.Assert.*;
@@ -25,17 +23,12 @@ public class UserRegistrationTests extends ApiTestBase {
         // Arrange
         UserEntity newUser = TestDataGenerator.generateRandomUser();
 
-        Map<String, String> userData = new HashMap<>();
-        userData.put("email", newUser.getEmail());
-        userData.put("password", newUser.getPassword());
-        userData.put("name", newUser.getName());
-
         // Act
-        Response response = apiClient.registerUser(userData);
+        Response response = apiClient.registerUser(newUser);
 
         // Assert
         response.then()
-                .statusCode(200)
+                .statusCode(HttpStatus.SC_OK)
                 .body("success", equalTo(true))
                 .body("user.email", equalTo(newUser.getEmail()))
                 .body("user.name", equalTo(newUser.getName()))
@@ -59,16 +52,17 @@ public class UserRegistrationTests extends ApiTestBase {
         assertNotNull("Первый пользователь должен быть создан", firstRegistration);
 
         // Act - попытка повторной регистрации
-        Map<String, String> duplicateUserData = new HashMap<>();
-        duplicateUserData.put("email", testUser.getEmail());
-        duplicateUserData.put("password", testUser.getPassword());
-        duplicateUserData.put("name", testUser.getName());
+        UserEntity duplicateUser = UserEntity.builder()
+                .email(testUser.getEmail())
+                .password(testUser.getPassword())
+                .name(testUser.getName())
+                .build();
 
-        Response response = apiClient.registerUser(duplicateUserData);
+        Response response = apiClient.registerUser(duplicateUser);
 
         // Assert
         response.then()
-                .statusCode(403)
+                .statusCode(HttpStatus.SC_FORBIDDEN)
                 .body("success", equalTo(false))
                 .body("message", containsString("User already exists"));
 
@@ -83,17 +77,17 @@ public class UserRegistrationTests extends ApiTestBase {
     @Description("Проверка валидации обязательных полей")
     public void registrationWithoutEmail() {
         // Arrange
-        Map<String, String> userData = new HashMap<>();
-        userData.put("password", TestDataGenerator.generateSecurePassword());
-        userData.put("name", TestDataGenerator.generateFullName());
-        // email отсутствует
+        UserEntity userWithoutEmail = UserEntity.builder()
+                .password(TestDataGenerator.generateSecurePassword())
+                .name(TestDataGenerator.generateFullName())
+                .build();
 
         // Act
-        Response response = apiClient.registerUser(userData);
+        Response response = apiClient.registerUser(userWithoutEmail);
 
         // Assert
         response.then()
-                .statusCode(403)
+                .statusCode(HttpStatus.SC_FORBIDDEN)
                 .body("success", equalTo(false))
                 .body("message", containsString("required fields"));
     }
@@ -103,17 +97,17 @@ public class UserRegistrationTests extends ApiTestBase {
     @Description("Проверка валидации обязательных полей")
     public void registrationWithoutPassword() {
         // Arrange
-        Map<String, String> userData = new HashMap<>();
-        userData.put("email", TestDataGenerator.generateUniqueEmail());
-        userData.put("name", TestDataGenerator.generateFullName());
-        // password отсутствует
+        UserEntity userWithoutPassword = UserEntity.builder()
+                .email(TestDataGenerator.generateUniqueEmail())
+                .name(TestDataGenerator.generateFullName())
+                .build();
 
         // Act
-        Response response = apiClient.registerUser(userData);
+        Response response = apiClient.registerUser(userWithoutPassword);
 
         // Assert
         response.then()
-                .statusCode(403)
+                .statusCode(HttpStatus.SC_FORBIDDEN)
                 .body("success", equalTo(false))
                 .body("message", containsString("required fields"));
     }
@@ -123,17 +117,17 @@ public class UserRegistrationTests extends ApiTestBase {
     @Description("Проверка валидации обязательных полей")
     public void registrationWithoutName() {
         // Arrange
-        Map<String, String> userData = new HashMap<>();
-        userData.put("email", TestDataGenerator.generateUniqueEmail());
-        userData.put("password", TestDataGenerator.generateSecurePassword());
-        // name отсутствует
+        UserEntity userWithoutName = UserEntity.builder()
+                .email(TestDataGenerator.generateUniqueEmail())
+                .password(TestDataGenerator.generateSecurePassword())
+                .build();
 
         // Act
-        Response response = apiClient.registerUser(userData);
+        Response response = apiClient.registerUser(userWithoutName);
 
         // Assert
         response.then()
-                .statusCode(403)
+                .statusCode(HttpStatus.SC_FORBIDDEN)
                 .body("success", equalTo(false))
                 .body("message", containsString("required fields"));
     }

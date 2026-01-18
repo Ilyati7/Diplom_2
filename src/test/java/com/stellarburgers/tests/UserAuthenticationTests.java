@@ -10,9 +10,7 @@ import io.qameta.allure.junit4.DisplayName;
 import io.restassured.response.Response;
 import org.junit.Before;
 import org.junit.Test;
-
-import java.util.HashMap;
-import java.util.Map;
+import org.apache.http.HttpStatus;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.Assert.*;
@@ -34,16 +32,17 @@ public class UserAuthenticationTests extends ApiTestBase {
     @Description("Проверка входа с корректными учетными данными")
     public void successfulUserAuthentication() {
         // Arrange
-        Map<String, String> credentials = new HashMap<>();
-        credentials.put("email", registeredUser.getEmail());
-        credentials.put("password", registeredUser.getPassword());
+        UserEntity loginUser = UserEntity.builder()
+                .email(registeredUser.getEmail())
+                .password(registeredUser.getPassword())
+                .build();
 
         // Act
-        Response response = apiClient.loginUser(credentials);
+        Response response = apiClient.loginUser(loginUser);
 
         // Assert
         response.then()
-                .statusCode(200)
+                .statusCode(HttpStatus.SC_OK)
                 .body("success", equalTo(true))
                 .body("user.email", equalTo(registeredUser.getEmail()))
                 .body("user.name", equalTo(registeredUser.getName()))
@@ -63,16 +62,17 @@ public class UserAuthenticationTests extends ApiTestBase {
     @Description("Проверка обработки неверных учетных данных")
     public void authenticationWithInvalidEmail() {
         // Arrange
-        Map<String, String> credentials = new HashMap<>();
-        credentials.put("email", "nonexistent_" + System.currentTimeMillis() + "@example.com");
-        credentials.put("password", registeredUser.getPassword());
+        UserEntity loginUser = UserEntity.builder()
+                .email("nonexistent_" + System.currentTimeMillis() + "@example.com")
+                .password(registeredUser.getPassword())
+                .build();
 
         // Act
-        Response response = apiClient.loginUser(credentials);
+        Response response = apiClient.loginUser(loginUser);
 
         // Assert
         response.then()
-                .statusCode(401)
+                .statusCode(HttpStatus.SC_UNAUTHORIZED)
                 .body("success", equalTo(false))
                 .body("message", containsString("email or password"));
 
@@ -88,16 +88,17 @@ public class UserAuthenticationTests extends ApiTestBase {
     @Description("Проверка обработки неверных учетных данных")
     public void authenticationWithInvalidPassword() {
         // Arrange
-        Map<String, String> credentials = new HashMap<>();
-        credentials.put("email", registeredUser.getEmail());
-        credentials.put("password", "wrong_password_" + System.currentTimeMillis());
+        UserEntity loginUser = UserEntity.builder()
+                .email(registeredUser.getEmail())
+                .password("wrong_password_" + System.currentTimeMillis())
+                .build();
 
         // Act
-        Response response = apiClient.loginUser(credentials);
+        Response response = apiClient.loginUser(loginUser);
 
         // Assert
         response.then()
-                .statusCode(401)
+                .statusCode(HttpStatus.SC_UNAUTHORIZED)
                 .body("success", equalTo(false))
                 .body("message", containsString("email or password"));
 
@@ -110,16 +111,16 @@ public class UserAuthenticationTests extends ApiTestBase {
     @Description("Проверка валидации обязательных полей")
     public void authenticationWithoutPassword() {
         // Arrange
-        Map<String, String> credentials = new HashMap<>();
-        credentials.put("email", registeredUser.getEmail());
-        // password отсутствует
+        UserEntity loginUser = UserEntity.builder()
+                .email(registeredUser.getEmail())
+                .build();
 
         // Act
-        Response response = apiClient.loginUser(credentials);
+        Response response = apiClient.loginUser(loginUser);
 
         // Assert
         response.then()
-                .statusCode(401)
+                .statusCode(HttpStatus.SC_UNAUTHORIZED)
                 .body("success", equalTo(false))
                 .body("message", notNullValue());
     }
