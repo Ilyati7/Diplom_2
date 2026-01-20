@@ -24,7 +24,7 @@ target/
 
 # Allure reports
 .allure/
-allure-results/
+
 allure-report/
 reports/
 
@@ -52,8 +52,7 @@ build/
  r e p o r t s / 
  
  t a r g e t / 
- 
- a l l u r e - r e s u l t s / 
+
  
  a l l u r e - r e p o r t / 
  
