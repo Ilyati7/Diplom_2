@@ -1,4 +1,7 @@
 > 📁 Это часть моего QA-портфолио. Общий обзор всех проектов: [qa-portfolio/automation](https://github.com/Ilyati7/qa-portfolio/tree/main/automation)
+>
+> Серия состоит из трёх дипломных проектов: юнит-тесты ([Diplom_1](https://github.com/Ilyati7/Diplom_1)), API-тесты (этот репозиторий) и UI-тесты ([Diplom_3](https://github.com/Ilyati7/Diplom_3)).
+
 # Diplom_2
 
 API Automation Tests for Stellar Burgers
